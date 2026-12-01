@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use this software, formal proofs, or empirical datasets in your research, please cite our canonical works below."
+type: software
+title: "Hermes Verifiable Math: Machine-Checked Lean 4 Formal Verification & Algebraic Sieve Plugin for Autonomous AI Agents"
+abstract: "Hermes Verifiable Math: Machine-Checked Lean 4 Formal Verification & Algebraic Sieve Plugin for Autonomous AI Agents — Official open-science repository, machine-checked Lean 4 formal verification proofs, and reproducible datasets in the WERR & ITouch Systems scientific corpus."
+authors:
+  - family-names: "Dagli"
+    given-names: "Volkan"
+    orcid: "https://orcid.org/0009-0000-1587-8703"
+    affiliation: "Anadolu University"
+  - family-names: "Dagli"
+    given-names: "Zerrin"
+    orcid: "https://orcid.org/0000-0001-9490-6425"
+    affiliation: "Mersin University"
+  - family-names: "Dagli"
+    given-names: "Daghan"
+    orcid: "https://orcid.org/0009-0003-2492-8313"
+    affiliation: "Toros University"
+repository-code: "https://github.com/pCwOrM/hermes-verifiable-math"
+url: "https://werr.io"
+doi: "10.5281/zenodo.23092708"
+version: "1.0.6"
+date-released: "2026-11-12"
+license: "MIT"
+identifiers:
+  - type: doi
+    value: "10.34740/kaggle/w/125932"
+    description: "Kaggle Paper Track Writeup (Dual-Process SWE Agent: Gemma 4 with Zero-Tensor Reflex & Formal Verification)"
+  - type: doi
+    value: "10.5281/zenodo.23092708"
+    description: "CERN Zenodo Concept DOI (Always resolves to the latest version)"
+  - type: doi
+    value: "10.5281/zenodo.23156544"
+    description: "CERN Zenodo Version-Pinned DOI"
+  - type: other
+    value: "TR 2026/016285"
+    description: "TÜRKPATENT National Priority Application (Procedural Weight & On-Chain Decision Synthesis)"
+  - type: other
+    value: "TR 2026/016633"
+    description: "TÜRKPATENT National Priority Application (Bio-Synthetic Neuromorphic Connectome & Hardware Coprocessor)"
+keywords:
+  - "procedural boundary dynamics"
+  - "polynomial escape dynamics"
+  - "zero-storage neural synthesis"
+  - "lean4 formal verification"
+  - "on-chain ai oracle"
+  - "werr"
+  - "werracle"
+  - "answerr"
