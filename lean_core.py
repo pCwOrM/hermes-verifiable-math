@@ -175,7 +175,7 @@ _ECOSYSTEM_REGISTRY_PATH = Path(__file__).resolve().parent / "data" / "lean4_the
 
 
 def get_ecosystem_proof_summary() -> Dict[str, Any]:
-    """Return summary of all 10 zero-sorry Lean 4 suites (764 kernel-checked theorems)."""
+    """Return summary of all 10 zero-sorry Dagli Lab suites (764 theorems) + external MIT reference suites."""
     import json
     if not _ECOSYSTEM_REGISTRY_PATH.is_file():
         return {"available": False, "total_suites": 0, "total_verified_theorems": 0}
@@ -185,26 +185,36 @@ def get_ecosystem_proof_summary() -> Dict[str, Any]:
         "total_suites": reg.get("total_suites", 0),
         "total_files": reg.get("total_files", 0),
         "total_verified_theorems": reg.get("total_verified_theorems", 0),
+        "external_reference_theorems": reg.get("external_reference_theorems", 0),
+        "total_searchable_theorems": reg.get("total_searchable_theorems", reg.get("total_verified_theorems", 0)),
         "zero_sorry_verified": reg.get("zero_sorry_verified", False),
         "suites": [
             {"id": s["id"], "title": s["title"], "theorems_count": s["theorems_count"], "repo": s["repo"], "doi": s["doi"]}
             for s in reg.get("suites", [])
         ],
+        "external_reference_suites": [
+            {"id": s["id"], "title": s["title"], "theorems_count": s["theorems_count"], "repo": s["repo"], "license": s.get("license", "MIT")}
+            for s in reg.get("external_reference_suites", [])
+        ],
     }
 
 
-def lookup_verified_theorems(query: str, limit: int = 20) -> Dict[str, Any]:
-    """Search verified zero-sorry theorems across the WERR / Dagli Lab Lean 4 corpus."""
+def lookup_verified_theorems(query: str, limit: int = 20, include_external: bool = True) -> Dict[str, Any]:
+    """Search verified zero-sorry theorems across the WERR / Dagli Lab corpus and external MIT references."""
     import json
     q = query.strip().lower()
     if not q or not _ECOSYSTEM_REGISTRY_PATH.is_file():
         return {"query": query, "matches": []}
     reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
     matches = []
-    for s in reg.get("suites", []):
-        for thm in s.get("all_theorems", []):
-            if q in thm.lower():
-                matches.append({"suite_id": s["id"], "theorem": thm, "repo": s["repo"], "doi": s["doi"]})
-                if len(matches) >= limit:
-                    return {"query": query, "matches": matches}
+    pools = [("dagli-lab", reg.get("suites", []))]
+    if include_external:
+        pools.append(("external-mit", reg.get("external_reference_suites", [])))
+    for source, suite_list in pools:
+        for s in suite_list:
+            for thm in s.get("all_theorems", []):
+                if q in thm.lower():
+                    matches.append({"suite_id": s["id"], "theorem": thm, "repo": s["repo"], "doi": s["doi"], "source": source})
+                    if len(matches) >= limit:
+                        return {"query": query, "matches": matches}
     return {"query": query, "matches": matches}
