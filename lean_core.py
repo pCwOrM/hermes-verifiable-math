@@ -72,14 +72,15 @@ def audit_lean4_code(code: str) -> Dict[str, Any]:
     lines = code.strip().split("\n")
     total_lines = len(lines)
 
-    # 1. Detect holes and unproven assertions (sorry, admit)
+    # 1. Detect holes and unproven assertions (sorry, admit), ignoring /- ... -/ block comments & -- line comments
+    clean_code = re.sub(r"/-.*?-/", lambda m: "\n" * m.group(0).count("\n"), code, flags=re.S)
     sorry_pattern = re.compile(r"\b(sorry|admit)\b")
     holes = []
-    for idx, line in enumerate(lines, 1):
+    for idx, line in enumerate(clean_code.split("\n"), 1):
         clean_line = line.split("--")[0]
         match = sorry_pattern.search(clean_line)
         if match:
-            holes.append({"line": idx, "keyword": match.group(1), "context": line.strip()})
+            holes.append({"line": idx, "keyword": match.group(1), "context": lines[idx - 1].strip()})
 
     # 2. Extract theorem and lemma declarations
     theorem_pattern = re.compile(
@@ -168,3 +169,42 @@ def audit_lean4_code(code: str) -> Dict[str, Any]:
         "compiler_verified": compiler_verified,
         "compiler_message": compiler_output or ("Contains unproven holes (sorry/admit)." if holes else "Static inspection: no holes detected (Lean kernel check disabled)."),
     }
+
+
+_ECOSYSTEM_REGISTRY_PATH = Path(__file__).resolve().parent / "data" / "lean4_theorem_registry.json"
+
+
+def get_ecosystem_proof_summary() -> Dict[str, Any]:
+    """Return summary of all 10 zero-sorry Lean 4 suites (764 kernel-checked theorems)."""
+    import json
+    if not _ECOSYSTEM_REGISTRY_PATH.is_file():
+        return {"available": False, "total_suites": 0, "total_verified_theorems": 0}
+    reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
+    return {
+        "available": True,
+        "total_suites": reg.get("total_suites", 0),
+        "total_files": reg.get("total_files", 0),
+        "total_verified_theorems": reg.get("total_verified_theorems", 0),
+        "zero_sorry_verified": reg.get("zero_sorry_verified", False),
+        "suites": [
+            {"id": s["id"], "title": s["title"], "theorems_count": s["theorems_count"], "repo": s["repo"], "doi": s["doi"]}
+            for s in reg.get("suites", [])
+        ],
+    }
+
+
+def lookup_verified_theorems(query: str, limit: int = 20) -> Dict[str, Any]:
+    """Search verified zero-sorry theorems across the WERR / Dagli Lab Lean 4 corpus."""
+    import json
+    q = query.strip().lower()
+    if not q or not _ECOSYSTEM_REGISTRY_PATH.is_file():
+        return {"query": query, "matches": []}
+    reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
+    matches = []
+    for s in reg.get("suites", []):
+        for thm in s.get("all_theorems", []):
+            if q in thm.lower():
+                matches.append({"suite_id": s["id"], "theorem": thm, "repo": s["repo"], "doi": s["doi"]})
+                if len(matches) >= limit:
+                    return {"query": query, "matches": matches}
+    return {"query": query, "matches": matches}
