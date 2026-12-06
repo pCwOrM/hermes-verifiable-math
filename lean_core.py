@@ -99,11 +99,13 @@ def audit_lean4_code(code: str) -> Dict[str, Any]:
             "statement": ret_type.strip(),
         })
 
-    # 3. Detect axiom declarations
+    # 3. Detect axiom declarations and PaperLib unproved @[megatheorem] tags
     axiom_pattern = re.compile(r"\b(axiom|constant)\s+([a-zA-Z0-9_'.]+)")
     axioms = []
-    for match in axiom_pattern.finditer(code):
+    for match in axiom_pattern.finditer(clean_code):
         axioms.append(match.group(2))
+    if re.search(r"@\[[^\]]*megatheorem", clean_code):
+        axioms.append("PaperLib.megatheorem")
 
     # 4. Optional Lean 4 CLI execution (disabled by default; approved via pre_tool_call hook, minimal env, scratch cwd)
     compiler_verified = False
