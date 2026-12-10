@@ -146,7 +146,7 @@ Computes exact arithmetic geometry invariants for elliptic curves over $\mathbb{
 ### 4. `lean4_proof_audit`
 Audits Lean 4 formal code snippets, extracts theorem declarations, checks for classical axioms, and detects unproven holes (`sorry` / `admit`, safely ignoring `/- ... -/` block comments and `--` line comments). By default (`enable_lean_cli: false`), runs static analysis without executing code. When `enable_lean_cli: true` is configured, checks go through Hermes's per-call approval gate with an explicit minimal environment (`PATH`, `HOME`, `LANG`, `LEAN_PATH`) and an isolated scratch working directory. `certified: true` is only returned when the local Lean 4 kernel actually verifies the snippet.
 
-`lean_core.py` also exposes the embedded Dagli Lab / WERR Lean 4 ecosystem proof corpus (`10 suites · 63 files · 764 verified theorems/lemmas · 0 sorry` in [docs/LEAN4_ECOSYSTEM_PROOFS.md](docs/LEAN4_ECOSYSTEM_PROOFS.md)) via `get_ecosystem_proof_summary()` and `lookup_verified_theorems(query, limit=20)`.
+`lean_core.py` also exposes the embedded Dagli Lab / WERR Lean 4 ecosystem proof corpus (`11 suites · 64 files · 865 original verified theorems/lemmas + 1,578 external axiom-free references = 2,443 searchable · 0 sorry` in [docs/LEAN4_ECOSYSTEM_PROOFS.md](docs/LEAN4_ECOSYSTEM_PROOFS.md)) via `get_ecosystem_proof_summary()` and `lookup_verified_theorems(query, limit=20)`.
 * **Input:**
 ```lean
 theorem ferma_last (n : Nat) (hn : n > 2) : 
