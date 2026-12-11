@@ -177,46 +177,80 @@ _ECOSYSTEM_REGISTRY_PATH = Path(__file__).resolve().parent / "data" / "lean4_the
 
 
 def get_ecosystem_proof_summary() -> Dict[str, Any]:
-    """Return summary of all 10 zero-sorry Dagli Lab suites (764 theorems) + external MIT reference suites."""
+    """Return summary of all zero-sorry Dagli Lab suites, Lean 4 Science Bridge, and external references."""
     import json
     if not _ECOSYSTEM_REGISTRY_PATH.is_file():
         return {"available": False, "total_suites": 0, "total_verified_theorems": 0}
     reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
     return {
         "available": True,
+        "schema": reg.get("schema", "werr.lean4_science_bridge.v2"),
         "total_suites": reg.get("total_suites", 0),
         "total_files": reg.get("total_files", 0),
         "total_verified_theorems": reg.get("total_verified_theorems", 0),
         "external_reference_theorems": reg.get("external_reference_theorems", 0),
         "total_searchable_theorems": reg.get("total_searchable_theorems", reg.get("total_verified_theorems", 0)),
         "zero_sorry_verified": reg.get("zero_sorry_verified", False),
+        "bridge_links_count": len(reg.get("bridge_links", [])),
+        "science_catalog_count": len(reg.get("science_discipline_catalog", [])),
         "suites": [
-            {"id": s["id"], "title": s["title"], "theorems_count": s["theorems_count"], "repo": s["repo"], "doi": s["doi"]}
+            {"id": s["id"], "title": s["title"], "domain": s.get("domain", "mathematics"), "theorems_count": s["theorems_count"], "repo": s["repo"], "doi": s["doi"]}
             for s in reg.get("suites", [])
         ],
         "external_reference_suites": [
-            {"id": s["id"], "title": s["title"], "theorems_count": s["theorems_count"], "repo": s["repo"], "license": s.get("license", "MIT")}
+            {"id": s["id"], "title": s["title"], "domain": s.get("domain", "mathematics"), "theorems_count": s["theorems_count"], "repo": s["repo"], "license": s.get("license", "MIT")}
             for s in reg.get("external_reference_suites", [])
         ],
     }
 
 
-def lookup_verified_theorems(query: str, limit: int = 20, include_external: bool = True) -> Dict[str, Any]:
-    """Search verified zero-sorry theorems across the WERR / Dagli Lab corpus and external MIT references."""
+def list_science_catalog(domain: Optional[str] = None) -> Dict[str, Any]:
+    """Return preserved multi-discipline Lean 4 science repositories and active WerrScienceBridge links."""
+    import json
+    if not _ECOSYSTEM_REGISTRY_PATH.is_file():
+        return {"available": False, "catalog": [], "bridge_links": []}
+    reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
+    dom = domain.strip().lower() if domain else None
+    cat = reg.get("science_discipline_catalog", [])
+    bridges = reg.get("bridge_links", [])
+    if dom:
+        cat = [c for c in cat if dom in str(c.get("domain", "")).lower() or dom in str(c.get("discipline", "")).lower()]
+        bridges = [b for b in bridges if dom in str(b.get("domain", "")).lower()]
+    return {"available": True, "domain": domain, "catalog": cat, "bridge_links": bridges}
+
+
+def lookup_verified_theorems(
+    query: str,
+    limit: int = 20,
+    include_external: bool = True,
+    domain: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Search verified zero-sorry theorems across the WERR / Dagli Lab corpus and external references."""
     import json
     q = query.strip().lower()
     if not q or not _ECOSYSTEM_REGISTRY_PATH.is_file():
         return {"query": query, "matches": []}
+    dom = domain.strip().lower() if domain else None
     reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
     matches = []
     pools = [("dagli-lab", reg.get("suites", []))]
     if include_external:
-        pools.append(("external-mit", reg.get("external_reference_suites", [])))
+        pools.append(("external-reference", reg.get("external_reference_suites", [])))
     for source, suite_list in pools:
         for s in suite_list:
+            s_dom = str(s.get("domain", "mathematics")).lower()
+            if dom and dom not in s_dom:
+                continue
             for thm in s.get("all_theorems", []):
                 if q in thm.lower():
-                    matches.append({"suite_id": s["id"], "theorem": thm, "repo": s["repo"], "doi": s["doi"], "source": source})
+                    matches.append({
+                        "suite_id": s["id"],
+                        "domain": s_dom,
+                        "theorem": thm,
+                        "repo": s["repo"],
+                        "doi": s.get("doi", ""),
+                        "source": source,
+                    })
                     if len(matches) >= limit:
                         return {"query": query, "matches": matches}
     return {"query": query, "matches": matches}
