@@ -254,3 +254,56 @@ def lookup_verified_theorems(
                     if len(matches) >= limit:
                         return {"query": query, "matches": matches}
     return {"query": query, "matches": matches}
+
+
+def recommend_verified_theorems(
+    task_text: str,
+    repo_name: Optional[str] = None,
+    limit: int = 15,
+    include_external: bool = True,
+) -> Dict[str, Any]:
+    """Recommend highest-relevance 0-sorry Lean 4 theorems for a given task or WERR repository."""
+    import json
+    if not _ECOSYSTEM_REGISTRY_PATH.is_file():
+        return {"task": task_text, "repo": repo_name, "recommendations": []}
+    tokens = [t for t in task_text.lower().replace("-", " ").replace("_", " ").split() if len(t) >= 2]
+    repo_hints = {
+        "lean-tr-law": ["formal-law-turkish", "formal-law-universal"],
+        "gunes-dili": ["linguistics-morphology", "cross-domain-bridge"],
+        "werrobotics": ["robotics-maritime-cybernetics", "cross-domain-bridge"],
+        "werracle": ["formal-verification-ai", "cross-domain-bridge"],
+        "gap-lean4-port": ["algebra-group-theory", "cross-domain-bridge"],
+        "general-divisor-theorem": ["number-theory", "combinatorics-number-theory"],
+        "fractal-neural-synthesis": ["complex-dynamics", "cross-domain-bridge", "formal-verification-ai"],
+        "werr": ["complex-dynamics", "cross-domain-bridge", "formal-verification-ai", "combinatorics-number-theory"],
+    }
+    preferred = repo_hints.get(repo_name.strip().lower(), []) if repo_name else []
+    reg = json.loads(_ECOSYSTEM_REGISTRY_PATH.read_text(encoding="utf-8"))
+    pools = [("dagli-lab", reg.get("suites", []))]
+    if include_external:
+        pools.append(("external-reference", reg.get("external_reference_suites", [])))
+    scored = []
+    for source, suite_list in pools:
+        for s in suite_list:
+            s_dom = str(s.get("domain", "mathematics")).lower()
+            s_id = str(s.get("id", "")).lower()
+            s_title = str(s.get("title", "")).lower()
+            dom_bonus = 4 if s_dom in preferred else 0
+            orig_bonus = 1 if source == "dagli-lab" else 0
+            meta_hits = sum(1 for tok in tokens if tok in s_id or tok in s_dom or tok in s_title)
+            for thm in s.get("all_theorems", []):
+                tl = thm.lower()
+                thm_hits = sum(3 for tok in tokens if tok in tl)
+                score = thm_hits + meta_hits + dom_bonus + orig_bonus
+                if thm_hits > 0 or (dom_bonus > 0 and meta_hits > 0):
+                    scored.append((score, {
+                        "score": score,
+                        "suite_id": s["id"],
+                        "domain": s_dom,
+                        "theorem": thm,
+                        "source": source,
+                        "repo": s["repo"],
+                        "doi": s.get("doi", ""),
+                    }))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]["source"] != "dagli-lab", pair[1]["theorem"]))
+    return {"task": task_text, "repo": repo_name, "recommendations": [x for _, x in scored[:limit]]}
